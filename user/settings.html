@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Sales Ops</title>
+    <link rel="icon" href="../assets/logo.png" type="image/png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+    <div id="app">
+        <!-- Sidebar will be inserted here -->
+
+        <div class="main-content">
+            <div class="page-header d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">Settings</h2>
+                <div class="dropdown user-avatar-dropdown d-md-none">
+                    <button class="btn btn-link p-0 text-decoration-none" type="button" data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                        <div class="user-initials-circle"
+                            style="width: 40px; height: 40px; background: var(--primary-color); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem;">
+                            U</div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+                        <li class="px-3 py-2">
+                            <div class="fw-bold text-dark" id="avatar-user-name">Loading...</div>
+                            <div class="text-muted small" id="avatar-user-role">User</div>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item" href="settings.html"><i class="fas fa-cog me-2"></i>Settings</a>
+                        </li>
+                        <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i
+                                    class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="content-card mb-4">
+                <h5 class="mb-3"><i class="fas fa-user-circle me-2"></i>Account Information</h5>
+                <div id="account-info">
+                    <p><strong>Name:</strong> <span id="user-name-display">Loading...</span></p>
+                    <p><strong>Email:</strong> <span id="user-email-display">Loading...</span></p>
+                    <p><strong>Role:</strong> <span class="badge bg-primary" id="user-role-display">User</span></p>
+                </div>
+            </div>
+
+
+            <div class="content-card">
+                <h5 class="mb-3"><i class="fas fa-sign-out-alt me-2"></i>Session</h5>
+                <p class="text-muted">Sign out of your account.</p>
+                <button class="btn btn-danger" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/supabase-client.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/common.js"></script>
+    <script>
+        // Check authentication
+        if (!initAuthCheck('user')) {
+            window.location.href = '../index.html'
+        }
+
+        // Insert navigation
+        insertNav('user', 'settings')
+
+        // Display user info
+        const session = getCurrentSession()
+        if (session) {
+            document.getElementById('user-name-display').textContent = session.name || 'Not set'
+            document.getElementById('user-email-display').textContent = session.email
+            document.getElementById('user-role-display').textContent = session.role
+        }
+
+        // Export user data
+        async function exportMyData() {
+            const btn = document.getElementById('export-btn')
+            const spinner = btn.querySelector('.spinner-border')
+
+            btn.disabled = true
+            spinner.classList.remove('d-none')
+
+            try {
+                const [userDetails, workReports, leads, quotations, attendance] = await Promise.all([
+                    getUserDetails(session.userId),
+                    getAllWorkReports(session.userId),
+                    getLeads(session.userId),
+                    getQuotations(session.userId),
+                    getAllAttendance(session.userId)
+                ])
+
+                const myData = {
+                    userDetails: userDetails,
+                    workReports: workReports,
+                    leads: leads,
+                    quotations: quotations,
+                    attendance: attendance,
+                    exportDate: new Date().toISOString(),
+                    email: session.email
+                }
+
+                const dataStr = JSON.stringify(myData, null, 2)
+                const dataBlob = new Blob([dataStr], { type: 'application/json' })
+                const url = URL.createObjectURL(dataBlob)
+                const link = document.createElement('a')
+                link.href = url
+                link.download = `sales-ops-my-data-${getCurrentDateString()}.json`
+                link.click()
+
+                showToast('Data exported successfully!', 'success')
+            } catch (error) {
+                console.error('Export error:', error)
+                showToast('Failed to export data', 'error')
+            } finally {
+                btn.disabled = false
+                spinner.classList.add('d-none')
+            }
+        }
+    </script>
+    <!-- Bottom Tab Bar -->
+    <div class="bottom-tab-bar">
+        <a href="attendance.html" class="tab-item" data-page="attendance.html">
+            <i class="fas fa-clock"></i>
+            <span>Attendance</span>
+        </a>
+        <a href="user-details.html" class="tab-item" data-page="user-details.html">
+            <i class="fas fa-id-card"></i>
+            <span>Details</span>
+        </a>
+        <a href="dashboard.html" class="tab-item home-tab" data-page="dashboard.html">
+            <div class="home-btn"><i class="fas fa-house"></i></div>
+            <span>Home</span>
+        </a>
+        <a href="work-report.html" class="tab-item" data-page="work-report.html">
+            <i class="fas fa-file-lines"></i>
+            <span>Report</span>
+        </a>
+        <a href="leads.html" class="tab-item" data-page="leads.html">
+            <i class="fas fa-bullseye"></i>
+            <span>Leads</span>
+        </a>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Active Tab Highlighting
+            const currentPath = window.location.pathname;
+            const cleanupPath = currentPath.split('/').pop() || 'settings.html';
+            const tabLinks = document.querySelectorAll('.bottom-tab-bar a');
+
+            if (tabLinks.length > 0) {
+                tabLinks.forEach(link => {
+                    const pageAttr = link.getAttribute('data-page');
+                    if (cleanupPath === pageAttr || (cleanupPath === '' && pageAttr === 'dashboard.html')) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+
+            // Populate User Avatar
+            try {
+                const session = typeof getCurrentSession === 'function' ? getCurrentSession() : null;
+                if (session) {
+                    const initials = session.name ? session.name.match(/(\b\S)?/g).join("").match(/(^\S|\S$)?/g).join("").toUpperCase() : 'U';
+                    const avatarCircle = document.querySelector('.user-initials-circle');
+                    const userName = document.getElementById('avatar-user-name');
+                    const userRole = document.getElementById('avatar-user-role');
+
+                    if (avatarCircle) avatarCircle.textContent = initials;
+                    if (userName) userName.textContent = session.name || 'User';
+                    if (userRole) userRole.textContent = session.role || 'User';
+                }
+            } catch (e) {
+                console.error('Error populating avatar:', e);
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "sales-team-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sales Team Dashboard Application",
+  "scripts": {
+    "start": "npx -y http-server -p 8080 -c-1 --cors -o",
+    "dev": "npx -y http-server -p 8080 -c-1 --cors",
+    "dev:local": "node dev-server.js",
+    "build": "echo 'No build required - static HTML application'"
+  },
+  "keywords": [
+    "sales",
+    "dashboard"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.3"
+  }
+}
